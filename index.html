@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIT Play Create Studio</title>
+  <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/arafath-ait/ait-play/main/IMG_3190.jpeg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .left-hdr { display: flex; align-items: center; gap: 10px; }
+    .back-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--accent); font-size: 16px; }
+    .brand img { width: 30px; height: 30px; border-radius: 7px; object-fit: cover; }
+
+    .container { max-width: 1080px; margin: 18px auto; padding: 0 14px; }
+
+    .mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .mode-btn {
+      padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .mode-btn.active { background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff; border-color: transparent; }
+
+    .studio-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], select, textarea.plain-code {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px; outline: none;
+    }
+    .title-input { flex: 1; min-width: 220px; }
+    .lang-select { width: auto; min-width: 150px; font-weight: 700; }
+
+    /* Dual-layer live syntax-highlighted editor */
+    .editor-shell {
+      position: relative; width: 100%; height: 420px; border-radius: 10px;
+      border: 1px solid var(--border); background: #020617; overflow: hidden;
+    }
+    .code-highlight, .code-textarea {
+      position: absolute; inset: 0; width: 100%; height: 100%; padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px; line-height: 1.6; tab-size: 4; white-space: pre; overflow: auto;
+      border: none; outline: none;
+    }
+    .code-highlight { color: #e2e8f0; pointer-events: none; z-index: 1; }
+    .code-textarea {
+      background: transparent; color: transparent; caret-color: #38bdf8;
+      resize: none; z-index: 2; -webkit-text-fill-color: transparent;
+    }
+    .tok-kw { color: #c084fc; font-weight: 700; }
+    .tok-fn { color: #38bdf8; }
+    .tok-str { color: #4ade80; }
+    .tok-num { color: #fbbf24; }
+    .tok-cmt { color: #64748b; font-style: italic; }
+
+    .diag-box {
+      border-radius: 10px; padding: 10px 12px; background: #0f172a;
+      border: 1px solid var(--border); font-size: 12px;
+    }
+    .diag-ok { color: var(--ok); font-weight: 700; }
+    .diag-list { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+    .diag-item { color: #fca5a5; }
+    .diag-warn { color: #fcd34d; }
+
+    /* Idea Rich Editor */
+    .toolbar {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+      background: var(--card); padding: 8px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .tool-btn {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .color-chip {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted);
+      background: var(--bg); padding: 4px 7px; border-radius: 6px; border: 1px solid var(--border);
+    }
+    .color-chip input[type="color"] { width: 22px; height: 22px; border: none; background: transparent; cursor: pointer; }
+    .idea-area {
+      min-height: 340px; max-height: 60vh; overflow-y: auto; padding: 16px;
+      border-radius: 10px; border: 1px solid var(--border); background: #0f172a;
+      color: #f8fafc; line-height: 1.7; outline: none;
+    }
+
+    .publish-btn {
+      background: linear-gradient(135deg, #22c55e, #10b981); color: #052e16;
+      border: none; padding: 12px 18px; border-radius: 10px; font-weight: 800; font-size: 14px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #22c55e; color: #052e16; padding: 10px 18px; border-radius: 999px;
+      font-weight: 800; font-size: 13px; display: none; z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="left-hdr">
+      <a class="back-btn" href="https://arafath-ait.github.io/ait-play/" id="backToMainBtn">
+        <i class="fa-solid fa-arrow-left"></i> AIT Play
+      </a>
+      <div class="brand">
+        <img src="https://raw.githubusercontent.com/arafath-ait/ait-play/main/IMG_3190.jpeg" alt="Logo">
+        <span>Create Studio</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="mode-tabs">
+      <button class="mode-btn active" data-mode="code"><i class="fa-solid fa-code"></i> Code (Python / C++ / C#)</button>
+      <button class="mode-btn" data-mode="idea"><i class="fa-solid fa-lightbulb"></i> Idea</button>
+      <button class="mode-btn" data-mode="game"><i class="fa-solid fa-gamepad"></i> Game / Website</button>
+    </div>
+
+    <!-- CODE STUDIO -->
+    <section class="studio-card" id="codeSection">
+      <div class="row">
+        <input type="text" class="title-input" id="codeTitle" placeholder="Code title (e.g., Quick Sort in Python)">
+        <select class="lang-select" id="codeLang">
+          <option value="python">Python</option>
+          <option value="cpp">C++</option>
+          <option value="csharp">C#</option>
+        </select>
+      </div>
+
+      <div class="editor-shell">
+        <pre class="code-highlight" id="codeHighlight"></pre>
+        <textarea class="code-textarea" id="codeInput" spellcheck="false" placeholder="Write Python, C++, or C# code here..."></textarea>
+      </div>
+
+      <div class="diag-box" id="codeDiagnostics">
+        <span class="diag-ok"><i class="fa-solid fa-circle-check"></i> Ready to check syntax</span>
+        <div class="diag-list" id="diagList"></div>
+      </div>
+
+      <button class="publish-btn" id="publishCodeBtn"><i class="fa-solid fa-cloud-upload-alt"></i> Publish Code</button>
+    </section>
+
+    <!-- IDEA STUDIO -->
+    <section class="studio-card" id="ideaSection" style="display:none;">
+      <input type="text" id="ideaTitle" placeholder="Idea title">
+      <div class="toolbar">
+        <button type="button" class="tool-btn" onclick="execIdea('formatBlock','H1')">H1</button>
+        <button type="button" class="tool-btn" onclick="execIdea('formatBlock','H2')">H2</button>
+        <button type="button" class="tool-btn" onclick="execIdea('formatBlock','P')">Normal</button>
+        <button type="button" class="tool-btn" onclick="execIdea('bold')"><b>B</b></button>
+        <button type="button" class="tool-btn" onclick="execIdea('italic')"><i>I</i></button>
+        <button type="button" class="tool-btn" onclick="execIdea('underline')"><u>U</u></button>
+        <button type="button" class="tool-btn" onclick="execIdea('fontSize','5')">Big</button>
+        <button type="button" class="tool-btn" onclick="execIdea('fontSize','3')">Small</button>
+        <button type="button" class="tool-btn" onclick="execIdea('justifyLeft')"><i class="fa-solid fa-align-left"></i></button>
+        <button type="button" class="tool-btn" onclick="execIdea('justifyCenter')"><i class="fa-solid fa-align-center"></i></button>
+        <label class="color-chip">Text <input type="color" id="ideaTextColor" value="#38bdf8"></label>
+        <label class="color-chip">Bg <input type="color" id="ideaBgColor" value="#1e293b"></label>
+      </div>
+      <div class="idea-area" id="ideaEditor" contenteditable="true"></div>
+      <button class="publish-btn" id="publishIdeaBtn"><i class="fa-solid fa-paper-plane"></i> Publish Idea</button>
+    </section>
+
+    <!-- GAME / WEBSITE STUDIO -->
+    <section class="studio-card" id="gameSection" style="display:none;">
+      <div class="row">
+        <input type="text" class="title-input" id="gameTitle" placeholder="Game or Website title">
+        <select class="lang-select" id="gameType">
+          <option value="game">Game</option>
+          <option value="website">Website</option>
+        </select>
+      </div>
+      <textarea class="plain-code" id="gameCode" rows="16" placeholder="Paste single-file HTML/CSS/JS code here..."></textarea>
+      <button class="publish-btn" id="publishGameBtn"><i class="fa-solid fa-rocket"></i> Publish</button>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">Published!</div>
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCXMAdXRsyubfJFZRUoXYoYjBWjBZd7VxE",
+      authDomain: "ait-game-store.firebaseapp.com",
+      projectId: "ait-game-store",
+      storageBucket: "ait-game-store.firebasestorage.app",
+      messagingSenderId: "146438462272",
+      appId: "1:146438462272:web:92a9cea7d1383f650d78a5"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2200);
+    }
+
+    // Mode tabs
+    const sections = {
+      code: document.getElementById('codeSection'),
+      idea: document.getElementById('ideaSection'),
+      game: document.getElementById('gameSection')
+    };
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        Object.entries(sections).forEach(([k, el]) => {
+          el.style.display = (k === btn.dataset.mode) ? 'flex' : 'none';
+        });
+      });
+    });
+
+    // Syntax Highlighting + Error Checking (Python, C++, C#)
+    const codeInput = document.getElementById('codeInput');
+    const codeHighlight = document.getElementById('codeHighlight');
+    const codeLang = document.getElementById('codeLang');
+    const diagList = document.getElementById('diagList');
+
+    const LANG_META = {
+      python: {
+        kw: /\b(def|class|return|if|elif|else|for|while|import|from|as|try|except|finally|with|in|not|and|or|True|False|None|pass|break|continue)\b/g,
+        fn: /\b(print|len|range|input|int|str|float|list|dict|set|open)\b/g,
+        cmt: /#.*/g
+      },
+      cpp: {
+        kw: /\b(int|float|double|char|bool|void|auto|return|if|else|for|while|do|switch|case|break|continue|class|struct|namespace|using|include|public|private|const|new|delete|true|false)\b/g,
+        fn: /\b(cout|cin|endl|printf|scanf|std|vector|string)\b/g,
+        cmt: /\/\/.*|\/\*[\s\S]*?\*\//g
+      },
+      csharp: {
+        kw: /\b(using|namespace|class|struct|interface|public|private|protected|internal|static|void|int|string|bool|double|float|var|return|if|else|for|foreach|while|new|true|false|null|async|await)\b/g,
+        fn: /\b(Console|WriteLine|ReadLine|Parse|ToString)\b/g,
+        cmt: /\/\/.*|\/\*[\s\S]*?\*\//g
+      }
+    };
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function highlightCode(src, lang) {
+      const meta = LANG_META[lang] || LANG_META.python;
+      const tokens = [];
+      const placeholder = (cls, text) => {
+        const id = `@@TOK_${tokens.length}@@`;
+        tokens.push(`<span class="${cls}">${escapeHtml(text)}</span>`);
+        return id;
+      };
+
+      let work = src.replace(meta.cmt, m => placeholder('tok-cmt', m));
+      work = work.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, m => placeholder('tok-str', m));
+      work = work.replace(/\b\d+(?:\.\d+)?\b/g, m => placeholder('tok-num', m));
+      work = work.replace(meta.kw, m => placeholder('tok-kw', m));
+      work = work.replace(meta.fn, m => placeholder('tok-fn', m));
+
+      let html = escapeHtml(work);
+      tokens.forEach((tok, i) => {
+        html = html.replace(`@@TOK_${i}@@`, tok);
+      });
+      return html + '\n';
+    }
+
+    function checkCodeErrors(src, lang) {
+      const errors = [];
+      const lines = src.split('\n');
+      const pairs = { '(': ')', '[': ']', '{': '}' };
+      const openers = Object.keys(pairs);
+      const closers = Object.values(pairs);
+      const stack = [];
+
+      lines.forEach((line, idx) => {
+        const lineNo = idx + 1;
+        let inSingle = false, inDouble = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          const prev = line[i - 1];
+          if (lang === 'python' && ch === '#' && !inSingle && !inDouble) break;
+          if (lang !== 'python' && ch === '/' && line[i + 1] === '/' && !inSingle && !inDouble) break;
+
+          if (ch === "'" && !inDouble && prev !== '\\') inSingle = !inSingle;
+          else if (ch === '"' && !inSingle && prev !== '\\') inDouble = !inDouble;
+          else if (!inSingle && !inDouble) {
+            if (openers.includes(ch)) stack.push({ ch, lineNo });
+            else if (closers.includes(ch)) {
+              const top = stack.pop();
+              if (!top || pairs[top.ch] !== ch) {
+                errors.push(`Line ${lineNo}: Unexpected '${ch}'`);
+              }
+            }
+          }
+        }
+        if (inSingle || inDouble) errors.push(`Line ${lineNo}: Unclosed string quote`);
+
+        if (lang === 'python') {
+          const trimmed = line.trim();
+          if (/^(def|class|if|elif|else|for|while|try|except|finally|with)\b.*[^:]$/.test(trimmed) && !trimmed.startsWith('#')) {
+            errors.push(`Line ${lineNo}: Missing ':' at end of block`);
+          }
+          if (trimmed && line.startsWith('\t') && line.includes('    ')) {
+            errors.push(`Line ${lineNo}: Mixed tabs and spaces`);
+          }
+        } else {
+          const trimmed = line.trim();
+          if (trimmed && !trimmed.endsWith(';') && !trimmed.endsWith('{') && !trimmed.endsWith('}') && !trimmed.startsWith('#') && !trimmed.startsWith('//') && !trimmed.startsWith('using ') && !trimmed.startsWith('namespace ')) {
+            if (/\b(return|int|float|double|string|bool|var)\b/.test(trimmed)) {
+              errors.push(`Line ${lineNo}: Possible missing ';'`, true);
+            }
+          }
+        }
+      });
+
+      stack.forEach(s => errors.push(`Line ${s.lineNo}: Unclosed '${s.ch}'`));
+      return errors;
+    }
+
+    function updateCodeStudio() {
+      const src = codeInput.value;
+      const lang = codeLang.value;
+      codeHighlight.innerHTML = highlightCode(src, lang);
+      const errs = checkCodeErrors(src, lang);
+      if (!src.trim()) {
+        diagList.innerHTML = '';
+        return;
+      }
+      if (!errs.length) {
+        diagList.innerHTML = '<div class="diag-ok">No syntax issues detected.</div>';
+      } else {
+        diagList.innerHTML = errs.map(e => {
+          const text = Array.isArray(e) ? e[0] : e;
+          const isWarn = Array.isArray(e) && e[1];
+          return `<div class="${isWarn ? 'diag-warn' : 'diag-item'}">• ${escapeHtml(text)}</div>`;
+        }).join('');
+      }
+    }
+
+    codeInput.addEventListener('input', updateCodeStudio);
+    codeLang.addEventListener('change', updateCodeStudio);
+    codeInput.addEventListener('scroll', () => {
+      codeHighlight.scrollTop = codeInput.scrollTop;
+      codeHighlight.scrollLeft = codeInput.scrollLeft;
+    });
+
+    // Idea formatting
+    const ideaEditor = document.getElementById('ideaEditor');
+    function execIdea(cmd, val = null) {
+      ideaEditor.focus();
+      document.execCommand(cmd, false, val);
+    }
+    document.getElementById('ideaTextColor').addEventListener('input', e => execIdea('foreColor', e.target.value));
+    document.getElementById('ideaBgColor').addEventListener('input', e => execIdea('hiliteColor', e.target.value));
+
+    // Publish handlers
+    document.getElementById('publishCodeBtn').onclick = () => {
+      const title = document.getElementById('codeTitle').value.trim();
+      const language = codeLang.value;
+      const code = codeInput.value;
+      if (!title || !code.trim()) return alert("Enter code title and code!");
+      db.collection("published_games").add({
+        title, category: "code", language, isGame: false, code,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(() => {
+        document.getElementById('codeTitle').value = '';
+        codeInput.value = '';
+        updateCodeStudio();
+        showToast("Code published!");
+      });
+    };
+
+    document.getElementById('publishIdeaBtn').onclick = () => {
+      const title = document.getElementById('ideaTitle').value.trim();
+      const ideaHtml = ideaEditor.innerHTML.trim();
+      if (!title || !ideaHtml) return alert("Enter idea title and content!");
+      db.collection("published_games").add({
+        title, category: "idea", isGame: false, ideaHtml,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(() => {
+        document.getElementById('ideaTitle').value = '';
+        ideaEditor.innerHTML = '';
+        showToast("Idea published!");
+      });
+    };
+
+    document.getElementById('publishGameBtn').onclick = () => {
+      const title = document.getElementById('gameTitle').value.trim();
+      const category = document.getElementById('gameType').value;
+      const code = document.getElementById('gameCode').value.trim();
+      if (!title || !code) return alert("Enter title and HTML code!");
+      db.collection("published_games").add({
+        title, category, isGame: category === 'game', code,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(() => {
+        document.getElementById('gameTitle').value = '';
+        document.getElementById('gameCode').value = '';
+        showToast("Published!");
+      });
+    };
+  </script>
+</body>
+</html>
